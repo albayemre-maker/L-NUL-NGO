@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L-NUL-NGO — Oyunlaştırılmış Linux Komutları Öğrenme Platformu</title>
+  <meta name="description" content="Duolingo tarzı etkileşimli dersler, canlı mini-terminal görevleri ve sanal Linux sandbox ile Linux komutlarını eğlenerek öğren!" />
+  <meta property="og:title" content="L-NUL-NGO — Linux Komutlarını Oyunla Öğren" />
+  <meta property="og:description" content="Etkileşimli dersler, canlı terminal görevleri, günlük seri ve komut sözlüğü ile Linux öğren." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='56' rx='36' ry='38' fill='%231E293B'/%3E%3Cellipse cx='50' cy='61' rx='22' ry='24' fill='%23F8FAFC'/%3E%3Ctext x='50' y='71' text-anchor='middle' font-family='monospace' font-size='16' font-weight='900' fill='%2358CC02'%3E$_%3C/text%3E%3Ccircle cx='39' cy='41' r='6' fill='%230F172A'/%3E%3Ccircle cx='61' cy='41' r='6' fill='%230F172A'/%3E%3Cpath d='M42 51 L50 58 L58 51 Z' fill='%23FF9600'/%3E%3C/svg%3E" />
+  <style>
+    /* =======================================================================
+       L-NUL-NGO Design System — Pure Vanilla CSS (Zero external dependencies)
+       ======================================================================= */
+    :root {
+      --bg: #F7F9FA;
+      --card: #FFFFFF;
+      --border: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --fg: #1F2937;
+      --muted: #6B7280;
+      --hover-bg: #F1F5F9;
+
+      --green: #58CC02;
+      --green-dark: #46A302;
+      --green-soft: rgba(88, 204, 2, 0.13);
+
+      --blue: #1CB0F6;
+      --blue-dark: #1899D6;
+      --blue-soft: rgba(28, 176, 246, 0.14);
+
+      --amber: #FF9600;
+      --amber-dark: #D97E00;
+      --amber-soft: rgba(255, 150, 0, 0.14);
+
+      --gold: #FFC800;
+      --gold-dark: #D4A600;
+      --gold-soft: rgba(255, 200, 0, 0.14);
+
+      --red: #FF4B4B;
+      --red-dark: #D33131;
+      --red-soft: rgba(255, 75, 75, 0.14);
+
+      --font-sans: ui-rounded, "Nunito", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #131F24;
+      --card: #1B2B33;
+      --border: #2F434D;
+      --border-strong: #3C5562;
+      --fg: #F1F5F9;
+      --muted: #94A3B8;
+      --hover-bg: #223540;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      transition: background 180ms ease, color 180ms ease;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+
+    /* Tactile Duolingo 3D Buttons */
+    .duo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 14px;
+      font-weight: 800;
+      user-select: none;
+      transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease, border-color 120ms ease;
+    }
+    .duo-btn:active:not(:disabled) { transform: translateY(3px); }
+    .duo-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .duo-green { background: var(--green); color: #fff; box-shadow: 0 4px 0 var(--green-dark); }
+    .duo-green:hover:not(:disabled) { filter: brightness(1.04); }
+    .duo-green:active:not(:disabled) { box-shadow: 0 1px 0 var(--green-dark); }
+
+    .duo-blue { background: var(--blue); color: #fff; box-shadow: 0 4px 0 var(--blue-dark); }
+    .duo-blue:hover:not(:disabled) { filter: brightness(1.04); }
+    .duo-blue:active:not(:disabled) { box-shadow: 0 1px 0 var(--blue-dark); }
+
+    .duo-red { background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--red-dark); }
+    .duo-red:active:not(:disabled) { box-shadow: 0 1px 0 var(--red-dark); }
+
+    .duo-surface {
+      background: var(--card);
+      color: var(--fg);
+      border: 2px solid var(--border);
+      box-shadow: 0 3px 0 var(--border);
+    }
+    .duo-surface:hover:not(:disabled) { border-color: var(--blue); }
+    .duo-surface:active:not(:disabled) { box-shadow: 0 0 0 var(--border); transform: translateY(3px); }
+
+    .duo-surface-selected {
+      background: var(--blue-soft) !important;
+      border-color: var(--blue) !important;
+      box-shadow: 0 3px 0 var(--blue) !important;
+      color: var(--blue) !important;
+    }
+
+    /* Layout Shell */
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title {
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--green);
+      line-height: 1.05;
+    }
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .stats-inline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 78px;
+    }
+
+    .left-sidebar, .right-sidebar {
+      display: none;
+    }
+
+    .main-area {
+      padding: 20px 16px;
+      min-width: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .mobile-header, .mobile-nav { display: none !important; }
+      .app-shell {
+        display: grid;
+        grid-template-columns: 230px 1fr 310px;
+        padding-bottom: 0;
+      }
+      .left-sidebar {
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--border);
+        background: var(--card);
+        padding: 24px 16px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+      }
+      .right-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        border-left: 1px solid var(--border);
+        padding: 24px 20px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+      }
+      .main-area {
+        padding: 26px 32px;
+      }
+    }
+
+    /* Navigation */
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      margin-top: 24px;
+    }
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      border: 2px solid transparent;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--hover-bg); }
+    .nav-btn.active {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: rgba(28, 176, 246, 0.45);
+    }
+
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px;
+      gap: 4px;
+    }
+    .mobile-nav .nav-btn {
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      font-size: 11px;
+      letter-spacing: 0;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .mini-chip-btn {
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .mini-chip-btn:hover { border-color: var(--blue); }
+
+    /* Cards & Progress Bars */
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .progress-track {
+      height: 14px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+      position: relative;
+      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 8px;
+      right: 8px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Section Containers */
+    .panel-learn { max-width: 560px; margin: 0 auto; }
+    .panel-sandbox { max-width: 700px; margin: 0 auto; }
+    .panel-league { max-width: 560px; margin: 0 auto; }
+    .panel-dict { max-width: 660px; margin: 0 auto; }
+
+    .section-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .section-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 900;
+      font-family: var(--font-mono);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Unit Banner & Winding Nodes */
+    .unit-block { margin-bottom: 36px; }
+    .unit-banner {
+      border-radius: 18px;
+      padding: 18px 20px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .unit-eyebrow {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+    .unit-title {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+    .unit-sub {
+      font-size: 13px;
+      opacity: 0.95;
+      margin-top: 3px;
+    }
+    .guide-btn {
+      flex-shrink: 0;
+      padding: 9px 13px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .guide-btn:hover { background: rgba(0, 0, 0, 0.25); }
+
+    .nodes-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 26px;
+      padding: 6px 0;
+    }
+    .node-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .node-ring-wrap { position: relative; }
+    .active-ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 999px;
+      border: 4px dashed currentColor;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+    .start-bubble {
+      position: absolute;
+      top: -44px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      animation: floatBounce 1.8s ease-in-out infinite;
+    }
+    .start-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      background: var(--card);
+      border-right: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .path-node {
+      width: 72px;
+      height: 66px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      transition: transform 100ms ease, box-shadow 100ms ease;
+    }
+    .path-node:active { transform: translateY(5px); }
+    .node-green { background: var(--green); box-shadow: 0 7px 0 var(--green-dark); color: #fff; }
+    .node-green:active { box-shadow: 0 2px 0 var(--green-dark); }
+    .node-blue { background: var(--blue); box-shadow: 0 7px 0 var(--blue-dark); color: #fff; }
+    .node-blue:active { box-shadow: 0 2px 0 var(--blue-dark); }
+    .node-amber { background: var(--amber); box-shadow: 0 7px 0 var(--amber-dark); color: #fff; }
+    .node-amber:active { box-shadow: 0 2px 0 var(--amber-dark); }
+    .node-gold { background: var(--gold); box-shadow: 0 7px 0 var(--gold-dark); color: #5C4300; }
+    .node-gold:active { box-shadow: 0 2px 0 var(--gold-dark); }
+    .node-locked { background: var(--card); border: 2px solid var(--border); box-shadow: 0 7px 0 var(--border); color: var(--muted); }
+    .node-locked:active { box-shadow: 0 2px 0 var(--border); }
+
+    .node-caption {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      text-align: center;
+      max-width: 150px;
+    }
+    .node-popover {
+      margin-top: 12px;
+      width: 256px;
+      border-radius: 18px;
+      padding: 16px;
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+      text-align: left;
+      z-index: 20;
+      animation: popIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .node-popover-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+    }
+    .node-popover-btn:hover { opacity: 0.94; }
+
+    /* Terminal Surface */
+    .terminal-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      border: 2px solid #334155;
+      border-radius: 16px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+    }
+    .terminal-bar {
+      background: #1E293B;
+      border-bottom: 1px solid #334155;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #CBD5E1;
+    }
+    .dots { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 11px; height: 11px; border-radius: 999px; display: inline-block; }
+    .terminal-out {
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .terminal-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #0B1120;
+      border-top: 1px solid #334155;
+      font-size: 13px;
+    }
+    .terminal-prompt {
+      color: var(--green);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .terminal-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #F8FAFC;
+      flex: 1;
+      min-width: 0;
+      caret-color: var(--green);
+    }
+    .terminal-run-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      font-family: var(--font-sans);
+      flex-shrink: 0;
+    }
+
+    /* Quick chips */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .cmd-chip {
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .cmd-chip:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* Quests & Leaderboard & Dictionary */
+    .quest-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .quest-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .league-banner {
+      border-radius: 18px;
+      padding: 20px;
+      color: #fff;
+      background: linear-gradient(135deg, #58CC02, #36A800);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .league-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .league-row:last-child { border-bottom: none; }
+    .league-row.me { background: var(--green-soft); }
+
+    .dict-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 600px) {
+      .dict-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .search-input {
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+    }
+    .search-input:focus { border-color: var(--blue); }
+    @media (min-width: 600px) {
+      .search-input { width: 230px; }
+    }
+
+    /* Fullscreen Lesson Modal */
+    .lesson-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .lesson-header {
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 20px 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-btn:hover { background: var(--card); color: var(--fg); }
+
+    .lesson-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .exercise-wrap {
+      max-width: 620px;
+      width: 100%;
+    }
+    .ex-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .ex-title {
+      font-size: 21px;
+      font-weight: 900;
+      line-height: 1.3;
+      margin-bottom: 16px;
+    }
+    .hint-box {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 200, 0, 0.55);
+      background: var(--gold-soft);
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .mcq-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 580px) {
+      .mcq-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .mcq-card {
+      padding: 15px;
+      text-align: left;
+      justify-content: flex-start;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .mcq-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .token-tray {
+      min-height: 76px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .token-bank {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .match-col { display: flex; flex-direction: column; gap: 10px; }
+
+    .lesson-footer {
+      border-top: 2px solid var(--border);
+      background: var(--card);
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+    .lesson-footer-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .complete-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 440px;
+      margin: 20px auto 0;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Animations */
+    @keyframes floatBounce {
+      0%, 100% { transform: translate(-50%, 0px); }
+      50% { transform: translate(-50%, -6px); }
+    }
+    @keyframes floatCenter {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .animate-float-center { animation: floatCenter 1.8s ease-in-out infinite; }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake { animation: shake 300ms ease; }
+  </style>
+</head>
+<body>
+
+  <!-- MOBILE TOP HEADER -->
+  <header class="mobile-header">
+    <div class="brand-row">
+      <div id="mobile-mascot" style="width:32px;height:32px;"></div>
+      <span class="brand-title" style="font-size:17px;">L-NUL-NGO</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="stats-inline">
+        <span class="stat-pill" style="color:var(--amber);" title="Günlük Seri">🔥<span class="stat-streak">5</span></span>
+        <span class="stat-pill" style="color:var(--blue);" title="Elmas">💎<span class="stat-gems">420</span></span>
+        <span class="stat-pill" style="color:var(--red);" title="Can">❤️<span class="stat-hearts">5</span></span>
+      </div>
+      <button class="mini-chip-btn theme-toggle-btn" title="Tema Değiştir">🌙</button>
+    </div>
+  </header>
+
+  <!-- 3-COLUMN DUOLINGO APP SHELL -->
+  <div class="app-shell">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="left-sidebar">
+      <div class="brand-row" style="padding:0 6px;">
+        <div id="brand-mascot" style="width:42px;height:42px;flex-shrink:0;"></div>
+        <div>
+          <div class="brand-title" style="font-size:20px;">L-NUL-NGO</div>
+          <div class="brand-sub">Linux Öğren</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Ana Menü">
+        <button data-tab="learn" class="nav-btn active"><span style="font-size:18px;">🗺️</span><span>ÖĞREN</span></button>
+        <button data-tab="sandbox" class="nav-btn"><span style="font-size:18px;">💻</span><span>SANDBOX</span></button>
+        <button data-tab="leaderboard" class="nav-btn"><span style="font-size:18px;">🏆</span><span>LİDERLİK</span></button>
+        <button data-tab="cheatsheet" class="nav-btn"><span style="font-size:18px;">📚</span><span>SÖZLÜK</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="setting-row">
+          <span>Tema</span>
+          <button class="mini-chip-btn theme-toggle-btn">🌙 Koyu</button>
+        </div>
+        <div class="setting-row">
+          <span>Ses Efektleri</span>
+          <button id="sound-toggle" class="mini-chip-btn">🔊 Açık</button>
+        </div>
+        <div class="setting-row">
+          <span>İlerleme</span>
+          <button id="reset-progress-btn" class="mini-chip-btn" title="Tüm ilerlemeyi sıfırla">↺ Sıfırla</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-area">
+
+      <!-- TAB 1: LEARN PATH -->
+      <section id="tab-learn" class="tab-panel panel-learn">
+        <div class="section-top">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="section-badge">$_</span>
+            <div>
+              <h1 style="font-size:17px;font-weight:900;line-height:1.2;">Bölüm 1: Terminal Temelleri</h1>
+              <p style="font-size:12px;color:var(--muted);">Bir derse tıkla ve Linux komutlarını pratik yaparak öğren</p>
+            </div>
+          </div>
+          <button onclick="openLesson('u1_l3', 'u1_l3')" class="duo-btn duo-green" style="padding:9px 16px;font-size:12px;">
+            HIZLI BAŞLA ▶
+          </button>
+        </div>
+
+        <div id="learning-path-container"></div>
+      </section>
+
+      <!-- TAB 2: FREEPLAY SANDBOX -->
+      <section id="tab-sandbox" class="tab-panel panel-sandbox hidden">
+        <div class="section-top">
+          <div>
+            <h2 style="font-size:21px;font-weight:900;">Canlı Linux Sandbox</h2>
+            <p style="font-size:12px;color:var(--muted);">Tarayıcı içi Sanal Dosya Sistemi (VFS) — kurulumsuz anında pratik yap</p>
+          </div>
+          <button onclick="resetSandbox()" class="duo-btn duo-surface" style="padding:7px 14px;font-size:12px;">
+            ↺ Sıfırla
+          </button>
+        </div>
+
+        <div class="chips-row">
+          <span style="font-size:12px;font-weight:800;color:var(--muted);margin-right:4px;">Dene:</span>
+          <button onclick="runSandboxPreset('ls -la')" class="cmd-chip">ls -la</button>
+          <button onclick="runSandboxPreset('pwd')" class="cmd-chip">pwd</button>
+          <button onclick="runSandboxPreset('cat notlar.txt')" class="cmd-chip">cat notlar.txt</button>
+          <button onclick="runSandboxPreset('grep Linux notlar.txt')" class="cmd-chip">grep Linux notlar.txt</button>
+          <button onclick="runSandboxPreset('mkdir proje && ls')" class="cmd-chip">mkdir proje &amp;&amp; ls</button>
+          <button onclick="runSandboxPreset('help')" class="cmd-chip">help</button>
+        </div>
+
+        <div class="terminal-box" style="margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,0.14);">
+          <div class="terminal-bar">
+            <div class="dots">
+              <span class="dot" style="background:#FF5F56;"></span>
+              <span class="dot" style="background:#FFBD2E;"></span>
+              <span class="dot" style="background:#27C93F;"></span>
+              <span style="margin-left:8px;font-weight:700;">tux@linulingo: <span id="sandbox-title-path">~</span></span>
+            </div>
+            <span style="color:#94A3B8;">bash (VFS)</span>
+          </div>
+          <div id="sandbox-output" class="terminal-out" style="height:290px;"></div>
+          <form id="sandbox-form" class="terminal-form">
+            <span id="sandbox-prompt" class="terminal-prompt">tux@linulingo:~$</span>
+            <input id="sandbox-input" type="text" autocomplete="off" spellcheck="false" placeholder="komut yaz ve Enter'a bas..." class="terminal-input" />
+            <button type="submit" class="terminal-run-btn" style="background:var(--green);">Çalıştır</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">📂 Canlı Dosya Ağacı</span>
+            <span style="font-size:12px;color:var(--muted);">Komut çalıştırdıkça güncellenir</span>
+          </div>
+          <pre id="sandbox-tree" class="mono" style="font-size:12.5px;overflow-x:auto;line-height:1.6;"></pre>
+        </div>
+      </section>
+
+      <!-- TAB 3: LEADERBOARD -->
+      <section id="tab-leaderboard" class="tab-panel panel-league hidden">
+        <div class="league-banner">
+          <div>
+            <div class="unit-eyebrow">Haftalık Lig</div>
+            <h2 style="font-size:23px;font-weight:900;margin-top:2px;">Zümrüt Terminal Ligi</h2>
+            <p style="font-size:12.5px;opacity:0.95;margin-top:4px;">İlk 3 oyuncu <strong>Root Ligi</strong>'ne yükselir • 3 gün kaldı</p>
+          </div>
+          <div style="font-size:48px;">🛡️</div>
+        </div>
+        <div id="leaderboard-list" class="card" style="padding:0;overflow:hidden;"></div>
+      </section>
+
+      <!-- TAB 4: COMMAND DICTIONARY -->
+      <section id="tab-cheatsheet" class="tab-panel panel-dict hidden">
+        <div class="section-top">
+          <div>
+            <h2 style="font-size:21px;font-weight:900;">Komut Sözlüğü (tldr Kartları)</h2>
+            <p style="font-size:12px;color:var(--muted);">En sık kullanılan Linux komutları ve örnekleri</p>
+          </div>
+          <input id="dict-search" type="text" placeholder="Komut ara (ör. grep, ls)..." class="search-input" />
+        </div>
+        <div id="dict-grid" class="dict-grid"></div>
+      </section>
+
+    </main>
+
+    <!-- RIGHT SIDEBAR (Desktop) -->
+    <aside class="right-sidebar">
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:13px 18px;font-size:14px;font-weight:900;">
+        <span class="stat-pill" style="color:var(--amber);" title="Günlük Seri"><span style="font-size:18px;">🔥</span><span class="stat-streak">5</span></span>
+        <span class="stat-pill" style="color:var(--blue);" title="Elmas"><span style="font-size:18px;">💎</span><span class="stat-gems">420</span></span>
+        <span class="stat-pill" style="color:var(--red);" title="Can"><span style="font-size:18px;">❤️</span><span class="stat-hearts">5</span></span>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:900;font-size:14px;">Günlük Hedef</span>
+          <span style="font-size:12px;font-weight:900;color:var(--green);"><span id="xp-today">20</span> / 50 XP</span>
+        </div>
+        <div class="progress-track">
+          <div id="xp-bar" class="progress-fill" style="width:40%;"></div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px;">Ders tamamlayarak günlük serini koru ve ekstra elmas kazan!</p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-weight:900;font-size:14px;">Günlük Görevler</span>
+          <span style="font-size:12px;font-weight:900;color:var(--blue);">3 Görev</span>
+        </div>
+        <div id="quests-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+
+      <div class="card" style="display:flex;align-items:flex-start;gap:12px;">
+        <div id="tip-mascot" style="width:48px;height:48px;flex-shrink:0;"></div>
+        <div style="font-size:12px;">
+          <div style="font-weight:900;margin-bottom:4px;">Tuxo'nun İpucu</div>
+          <p id="tuxo-tip-text" style="color:var(--muted);line-height:1.5;"></p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-nav" aria-label="Mobil Menü">
+    <button data-tab="learn" class="nav-btn active"><span style="font-size:18px;">🗺️</span><span>Öğren</span></button>
+    <button data-tab="sandbox" class="nav-btn"><span style="font-size:18px;">💻</span><span>Sandbox</span></button>
+    <button data-tab="leaderboard" class="nav-btn"><span style="font-size:18px;">🏆</span><span>Lig</span></button>
+    <button data-tab="cheatsheet" class="nav-btn"><span style="font-size:18px;">📚</span><span>Sözlük</span></button>
+  </nav>
+
+  <!-- FULLSCREEN LESSON MODAL -->
+  <div id="lesson-modal" class="lesson-modal hidden" role="dialog" aria-modal="true">
+    <div class="lesson-header">
+      <button onclick="closeLesson()" class="close-btn" title="Dersten Çık">✕</button>
+      <div class="progress-track" style="flex:1;height:16px;">
+        <div id="lesson-progress-bar" class="progress-fill" style="width:0%;"></div>
+      </div>
+      <div id="lesson-combo-badge" class="hidden" style="padding:4px 10px;border-radius:999px;background:var(--amber);color:#fff;font-size:12px;font-weight:900;">🔥 2x</div>
+      <div class="stat-pill" style="color:var(--red);font-weight:900;font-size:14px;">❤️<span id="lesson-hearts">5</span></div>
+    </div>
+
+    <div class="lesson-body">
+      <div id="exercise-container" class="exercise-wrap"></div>
+    </div>
+
+    <div id="lesson-footer" class="lesson-footer">
+      <div class="lesson-footer-inner">
+        <div id="footer-feedback" style="display:flex;align-items:center;gap:12px;min-height:44px;"></div>
+        <button id="check-btn" onclick="handlePrimaryAction()" class="duo-btn duo-green" style="min-width:165px;padding:12px 26px;font-size:13px;letter-spacing:0.04em;">
+          KONTROL ET
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+
+  <script>
+    // =========================================================================
+    // 1. MASCOT SVG ("Tuxo")
+    // =========================================================================
+    function mascotSVG(mood = 'happy') {
+      const eyeY = mood === 'sad' ? 43 : 41;
+      const mouth = mood === 'excited'
+        ? '<path d="M43 52 Q50 61 57 52 Z" fill="#FF9600" stroke="#D97E00" stroke-width="1.5"/>'
+        : mood === 'sad'
+        ? '<path d="M44 55 Q50 50 56 55" fill="none" stroke="#FF9600" stroke-width="3" stroke-linecap="round"/>'
+        : '<path d="M43 51 L50 57 L57 51 Z" fill="#FF9600" stroke="#D97E00" stroke-width="1.5" stroke-linejoin="round"/>';
+      const blush = mood === 'sad' ? '' : '<circle cx="33" cy="50" r="4" fill="#FF8DA1" opacity="0.55"/><circle cx="67" cy="50" r="4" fill="#FF8DA1" opacity="0.55"/>';
+      return `
+        <svg viewBox="0 0 100 100" style="width:100%;height:100%;" aria-label="Tuxo Maskot">
+          <ellipse cx="50" cy="56" rx="34" ry="37" fill="#1E293B"/>
+          <path d="M22 65 Q50 78 78 65 L75 76 Q50 87 25 76 Z" fill="#58CC02"/>
+          <ellipse cx="50" cy="60" rx="22" ry="24" fill="#F8FAFC"/>
+          <text x="50" y="70" text-anchor="middle" font-family="monospace" font-size="13" font-weight="900" fill="#46A302">$_</text>
+          <circle cx="38" cy="42" r="13" fill="#F8FAFC"/>
+          <circle cx="62" cy="42" r="13" fill="#F8FAFC"/>
+          <circle cx="39" cy="${eyeY}" r="5.5" fill="#0F172A"/>
+          <circle cx="61" cy="${eyeY}" r="5.5" fill="#0F172A"/>
+          <circle cx="41" cy="${eyeY - 2}" r="2" fill="#FFFFFF"/>
+          <circle cx="63" cy="${eyeY - 2}" r="2" fill="#FFFFFF"/>
+          ${blush}
+          ${mouth}
+          <ellipse cx="36" cy="91" rx="9" ry="5" fill="#FF9600"/>
+          <ellipse cx="64" cy="91" rx="9" ry="5" fill="#FF9600"/>
+          <path d="M46 20 Q50 8 58 14 Q52 21 46 20 Z" fill="#58CC02"/>
+        </svg>`;
+    }
+
+    // =========================================================================
+    // 2. SOUND ENGINE (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const notes = type === 'correct'
+          ? [[523.25, 0, 0.11], [659.25, 0.09, 0.16]]
+          : type === 'wrong'
+          ? [[240, 0, 0.14], [190, 0.12, 0.2]]
+          : type === 'win'
+          ? [[523.25, 0, 0.1], [659.25, 0.09, 0.1], [783.99, 0.18, 0.12], [1046.5, 0.28, 0.28]]
+          : [[440, 0, 0.05]];
+        notes.forEach(([freq, delay, dur]) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type === 'wrong' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now + delay);
+          gain.gain.setValueAtTime(0.08, now + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. VIRTUAL FILESYSTEM (VFS) ENGINE
+    // =========================================================================
+    function createVFS(initialFiles) {
+      const root = JSON.parse(JSON.stringify(initialFiles));
+      let cwd = '/home/tux';
+
+      function resolvePath(inputPath) {
+        if (!inputPath || inputPath === '~') return '/home/tux';
+        let raw = inputPath.startsWith('~/') ? '/home/tux/' + inputPath.slice(2) : inputPath;
+        if (!raw.startsWith('/')) raw = cwd + '/' + raw;
+        const parts = raw.split('/').filter(Boolean);
+        const stack = [];
+        for (const p of parts) {
+          if (p === '.') continue;
+          if (p === '..') stack.pop();
+          else stack.push(p);
+        }
+        return '/' + stack.join('/');
+      }
+
+      function getNode(path) {
+        if (path === '/') return root;
+        const parts = path.split('/').filter(Boolean);
+        let curr = root;
+        for (const p of parts) {
+          if (!curr || curr.type !== 'dir' || !curr.children[p]) return null;
+          curr = curr.children[p];
+        }
+        return curr;
+      }
+
+      function getParent(path) {
+        const parts = path.split('/').filter(Boolean);
+        const name = parts.pop();
+        return { parent: getNode('/' + parts.join('/')), name };
+      }
+
+      function execSingle(cmdStr) {
+        const trimmed = cmdStr.trim();
+        if (!trimmed) return { out: '', ok: true };
+        const tokens = (trimmed.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [])
+          .map(t => t.replace(/^["']|["']$/g, ''));
+        const cmd = tokens[0];
+        const args = tokens.slice(1);
+
+        if (cmd === 'help') {
+          return { ok: true, out: 'Komutlar: pwd, ls [-l -a], cd, mkdir, touch, cat, rm [-r], cp, mv, grep [-i], chmod, whoami, echo, clear' };
+        }
+        if (cmd === 'whoami') return { ok: true, out: 'tux' };
+        if (cmd === 'pwd') return { ok: true, out: cwd };
+        if (cmd === 'clear') return { ok: true, out: '__CLEAR__' };
+        if (cmd === 'echo') return { ok: true, out: args.join(' ') };
+
+        if (cmd === 'ls') {
+          const flags = args.filter(a => a.startsWith('-')).join('');
+          const showAll = flags.includes('a');
+          const longFmt = flags.includes('l');
+          const targetArg = args.find(a => !a.startsWith('-'));
+          const node = getNode(resolvePath(targetArg || '.'));
+          if (!node) return { ok: false, out: `ls: '${targetArg}' erişilemiyor: Böyle bir dosya ya da dizin yok` };
+          if (node.type === 'file') return { ok: true, out: targetArg };
+          let names = Object.keys(node.children).sort();
+          if (!showAll) names = names.filter(n => !n.startsWith('.'));
+          if (longFmt) {
+            return {
+              ok: true,
+              out: names.map(n => {
+                const c = node.children[n];
+                const perm = c.perm || (c.type === 'dir' ? 'drwxr-xr-x' : '-rw-r--r--');
+                const size = c.type === 'dir' ? 4096 : (c.content || '').length;
+                return `${perm} 1 tux tux ${String(size).padStart(4, ' ')} Ara 21 ${n}${c.type === 'dir' ? '/' : ''}`;
+              }).join('\n') || '(boş dizin)'
+            };
+          }
+          return { ok: true, out: names.map(n => node.children[n].type === 'dir' ? n + '/' : n).join('   ') || '(boş dizin)' };
+        }
+
+        if (cmd === 'cd') {
+          const dest = resolvePath(args[0] || '~');
+          const node = getNode(dest);
+          if (!node) return { ok: false, out: `bash: cd: ${args[0]}: Böyle bir dosya ya da dizin yok` };
+          if (node.type !== 'dir') return { ok: false, out: `bash: cd: ${args[0]}: Bir dizin değil` };
+          cwd = dest;
+          return { ok: true, out: '' };
+        }
+
+        if (cmd === 'mkdir') {
+          const targets = args.filter(a => !a.startsWith('-'));
+          if (!targets.length) return { ok: false, out: 'mkdir: klasör adı belirtin (ör: mkdir projeler)' };
+          for (const t of targets) {
+            const { parent, name } = getParent(resolvePath(t));
+            if (!parent || parent.type !== 'dir') return { ok: false, out: `mkdir: '${t}' oluşturulamadı: üst dizin yok` };
+            if (parent.children[name]) return { ok: false, out: `mkdir: '${t}' zaten var` };
+            parent.children[name] = { type: 'dir', perm: 'drwxr-xr-x', children: {} };
+          }
+          return { ok: true, out: '' };
+        }
+
+        if (cmd === 'touch') {
+          const targets = args.filter(a => !a.startsWith('-'));
+          if (!targets.length) return { ok: false, out: 'touch: dosya adı belirtin (ör: touch app.py)' };
+          for (const t of targets) {
+            const { parent, name } = getParent(resolvePath(t));
+            if (!parent || parent.type !== 'dir') return { ok: false, out: `touch: '${t}' oluşturulamadı` };
+            if (!parent.children[name]) parent.children[name] = { type: 'file', perm: '-rw-r--r--', content: '' };
+          }
+          return { ok: true, out: '' };
+        }
+
+        if (cmd === 'cat') {
+          if (!args[0]) return { ok: false, out: 'cat: dosya adı belirtin' };
+          const node = getNode(resolvePath(args[0]));
+          if (!node) return { ok: false, out: `cat: ${args[0]}: Böyle bir dosya yok` };
+          if (node.type === 'dir') return { ok: false, out: `cat: ${args[0]}: Bir dizin` };
+          return { ok: true, out: node.content || '(boş dosya)' };
+        }
+
+        if (cmd === 'rm') {
+          const recursive = args.some(a => a.startsWith('-') && (a.includes('r') || a.includes('R')));
+          const targets = args.filter(a => !a.startsWith('-'));
+          if (!targets.length) return { ok: false, out: 'rm: silinecek dosya adını yazın' };
+          for (const t of targets) {
+            const { parent, name } = getParent(resolvePath(t));
+            if (!parent || !parent.children[name]) return { ok: false, out: `rm: '${t}' bulunamadı` };
+            if (parent.children[name].type === 'dir' && !recursive) {
+              return { ok: false, out: `rm: '${t}' bir dizin (-r bayrağı gerekli)` };
+            }
+            delete parent.children[name];
+          }
+          return { ok: true, out: '' };
+        }
+
+        if (cmd === 'cp' || cmd === 'mv') {
+          const targets = args.filter(a => !a.startsWith('-'));
+          if (targets.length < 2) return { ok: false, out: `${cmd}: kaynak ve hedef belirtin` };
+          const srcPath = resolvePath(targets[0]);
+          const dstPath = resolvePath(targets[1]);
+          const srcNode = getNode(srcPath);
+          if (!srcNode) return { ok: false, out: `${cmd}: '${targets[0]}' bulunamadı` };
+          const dstNode = getNode(dstPath);
+          const { parent: srcParent, name: srcName } = getParent(srcPath);
+          if (dstNode && dstNode.type === 'dir') {
+            dstNode.children[srcName] = JSON.parse(JSON.stringify(srcNode));
+          } else {
+            const { parent: dstParent, name: dstName } = getParent(dstPath);
+            if (!dstParent) return { ok: false, out: `${cmd}: hedef dizin bulunamadı` };
+            dstParent.children[dstName] = JSON.parse(JSON.stringify(srcNode));
+          }
+          if (cmd === 'mv') delete srcParent.children[srcName];
+          return { ok: true, out: '' };
+        }
+
+        if (cmd === 'grep') {
+          const ignoreCase = args.includes('-i');
+          const rest = args.filter(a => !a.startsWith('-'));
+          if (rest.length < 2) return { ok: false, out: 'grep: kullanım -> grep [-i] <aranan> <dosya>' };
+          const [pattern, fileArg] = rest;
+          const node = getNode(resolvePath(fileArg));
+          if (!node || node.type !== 'file') return { ok: false, out: `grep: ${fileArg}: Dosya bulunamadı` };
+          const lines = (node.content || '').split('\n').filter(line =>
+            ignoreCase ? line.toLowerCase().includes(pattern.toLowerCase()) : line.includes(pattern)
+          );
+          return { ok: true, out: lines.length ? lines.join('\n') : '(eşleşme bulunamadı)' };
+        }
+
+        if (cmd === 'chmod') {
+          if (args.length < 2) return { ok: false, out: 'chmod: kullanım -> chmod +x <dosya>' };
+          const [mode, fileArg] = args;
+          const node = getNode(resolvePath(fileArg));
+          if (!node) return { ok: false, out: `chmod: '${fileArg}' erişilemiyor` };
+          if (mode === '+x' || mode === '755') node.perm = '-rwxr-xr-x';
+          else if (mode === '644') node.perm = '-rw-r--r--';
+          else if (mode === '700') node.perm = '-rwx------';
+          return { ok: true, out: '' };
+        }
+
+        return { ok: false, out: `bash: ${cmd}: komut bulunamadı (yardım için 'help' yaz)` };
+      }
+
+      function exec(line) {
+        const parts = line.split('&&');
+        const outputs = [];
+        for (const p of parts) {
+          const res = execSingle(p);
+          if (res.out === '__CLEAR__') return { out: '__CLEAR__', ok: true };
+          if (res.out) outputs.push(res.out);
+          if (!res.ok) return { out: outputs.join('\n'), ok: false };
+        }
+        return { out: outputs.join('\n'), ok: true };
+      }
+
+      function renderTree(node = getNode('/home/tux'), prefix = '', isRoot = true) {
+        if (!node) return '';
+        let res = isRoot ? '/home/tux/\n' : '';
+        const keys = Object.keys(node.children || {}).sort();
+        keys.forEach((k, idx) => {
+          const c = node.children[k];
+          const last = idx === keys.length - 1;
+          const icon = c.type === 'dir' ? '📁 ' : (c.perm && c.perm.includes('x') ? '⚡ ' : '📄 ');
+          res += `${prefix}${last ? '└── ' : '├── '}${icon}${k}${c.type === 'dir' ? '/' : ''}\n`;
+          if (c.type === 'dir') res += renderTree(c, prefix + (last ? '    ' : '│   '), false);
+        });
+        return res;
+      }
+
+      return {
+        exec,
+        getNode,
+        renderTree,
+        getCwd: () => cwd,
+        shortCwd: () => (cwd === '/home/tux' ? '~' : cwd.replace('/home/tux/', '~/'))
+      };
+    }
+
+    const DEFAULT_FS = {
+      type: 'dir',
+      children: {
+        home: {
+          type: 'dir',
+          children: {
+            tux: {
+              type: 'dir',
+              children: {
+                '.gizli_anahtar': { type: 'file', perm: '-rw-------', content: 'TEBRIKLER: gizli dosyayi buldun!' },
+                'notlar.txt': {
+                  type: 'file',
+                  perm: '-rw-r--r--',
+                  content: 'Linux terminalinde hiz kazanmak icin pratik yap.\nUbuntu ve Fedora populer dagitimlardir.\nLinux komutlari gucludur.'
+                },
+                'deploy.sh': { type: 'file', perm: '-rw-r--r--', content: '#!/bin/bash\necho "Sistem hazir!"' },
+                belgeler: {
+                  type: 'dir',
+                  children: {
+                    'server.log': {
+                      type: 'file',
+                      perm: '-rw-r--r--',
+                      content: 'INFO: Sunucu baslatildi\nERROR: Baglanti zaman asimi\nINFO: Yeniden deneniyor\nERROR: Port 8080 mesgul'
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. CURRICULUM & LESSONS
+    // =========================================================================
+    const UNITS = [
+      {
+        id: 'unit1',
+        number: 1,
+        title: 'Terminale İlk Adım',
+        subtitle: 'Bulunduğun yeri gör, dizinlerde gezin ve gizli dosyaları keşfet',
+        color: '#58CC02',
+        shadow: '#46A302',
+        nodeClass: 'node-green',
+        nodes: [
+          { id: 'u1_l1', label: 'pwd & whoami', icon: '✓', status: 'done', xp: 15, lessonId: 'u1_l3' },
+          { id: 'u1_l2', label: 'ls Temelleri', icon: '✓', status: 'done', xp: 15, lessonId: 'u1_l3' },
+          { id: 'u1_l3', label: 'Gezinme & Gizli Dosyalar', icon: '★', status: 'active', xp: 25, lessonId: 'u1_l3' },
+          { id: 'u1_chest', label: 'Sürpriz Sandık', icon: '🎁', status: 'chest', xp: 20 },
+          { id: 'u1_boss', label: 'Ünite 1 Testi', icon: '🏆', status: 'unlocked', xp: 35, lessonId: 'u1_l3' }
+        ]
+      },
+      {
+        id: 'unit2',
+        number: 2,
+        title: 'Dosya & Klasör Ustası',
+        subtitle: 'mkdir, touch, cp, mv ve rm ile dosya sistemini yönet',
+        color: '#1CB0F6',
+        shadow: '#1899D6',
+        nodeClass: 'node-blue',
+        nodes: [
+          { id: 'u2_l1', label: 'Klasör & Dosya Oluştur', icon: '📁', status: 'unlocked', xp: 25, lessonId: 'u2_l1' },
+          { id: 'u2_l2', label: 'Taşı & Kopyala', icon: '✂️', status: 'unlocked', xp: 25, lessonId: 'u2_l1' },
+          { id: 'u2_l3', label: 'Güvenli Silme (rm)', icon: '🗑️', status: 'locked', xp: 30, lessonId: 'u2_l1' }
+        ]
+      },
+      {
+        id: 'unit3',
+        number: 3,
+        title: 'Metin Arama & İzinler',
+        subtitle: 'cat, grep ve chmod ile log avcılığı ve yetki kontrolü',
+        color: '#FF9600',
+        shadow: '#D97E00',
+        nodeClass: 'node-amber',
+        nodes: [
+          { id: 'u3_l1', label: 'grep & chmod Pratiği', icon: '🔎', status: 'unlocked', xp: 30, lessonId: 'u3_l1' },
+          { id: 'u3_l2', label: 'Log Avcısı Boss', icon: '🛡️', status: 'locked', xp: 40, lessonId: 'u3_l1' }
+        ]
+      }
+    ];
+
+    const LESSONS = {
+      u1_l3: {
+        title: 'Ünite 1 • Gezinme & Gizli Dosyalar',
+        xp: 25,
+        exercises: [
+          {
+            type: 'mcq',
+            badge: 'ÇOKTAN SEÇMELİ',
+            prompt: 'Terminalde şu an bulunduğun tam klasör yolunu (Print Working Directory) görmek için hangi komutu yazarsın?',
+            options: [
+              { id: 'a', code: 'pwd', desc: 'Çalışma dizinini yazdırır' },
+              { id: 'b', code: 'ls', desc: 'İçeriği listeler' },
+              { id: 'c', code: 'cd', desc: 'Dizin değiştirir' },
+              { id: 'd', code: 'cat', desc: 'Dosya içeriğini okur' }
+            ],
+            answer: 'a',
+            hint: '"Print Working Directory" kelimelerinin baş harflerini düşün!',
+            explanation: 'pwd (Print Working Directory) o an bulunduğun tam dosya yolunu ekrana yazar.'
+          },
+          {
+            type: 'tokens',
+            badge: 'KOMUTU OLUŞTUR',
+            prompt: 'Nokta (.) ile başlayan gizli dosyalar dahil her şeyi ayrıntılı (uzun) formatta listeleyen komutu diz:',
+            bank: ['ls', '-l', '-a', 'cd', 'pwd', 'rm', '~'],
+            validAnswers: ['ls -l -a', 'ls -a -l'],
+            hint: 'Listeleme komutu "ls", uzun format "-l", gizli dosyalar "-a" bayrağıyla gelir.',
+            explanation: 'Harika! "ls -l -a" (veya kısaca "ls -la") izinleri, boyutları ve gizli dosyaları birlikte gösterir.'
+          },
+          {
+            type: 'match',
+            badge: 'EŞLEŞTİRME',
+            prompt: 'Linux komutlarını Türkçe görevleriyle eşleştir:',
+            pairs: [
+              { left: 'ls', right: 'Dosyaları listele' },
+              { left: 'cd ..', right: 'Üst klasöre çık' },
+              { left: 'pwd', right: 'Bulunduğun yolu göster' },
+              { left: 'whoami', right: 'Aktif kullanıcıyı göster' }
+            ],
+            hint: '".." her zaman bir üst dizini temsil eder.',
+            explanation: 'Tüm temel gezinme komutlarını mükemmel eşleştirdin!'
+          },
+          {
+            type: 'terminal',
+            badge: 'CANLI TERMİNAL GÖREVİ',
+            prompt: 'Şu an "/home/tux" dizinindesin. "belgeler" klasörünün içine gir!',
+            objective: 'Mevcut dizini /home/tux/belgeler yap',
+            hint: '"cd belgeler" yazıp Enter tuşuna basabilirsin.',
+            explanation: '"cd belgeler" seni belgeler klasörüne taşıdı. Artık içindeki server.log dosyasına erişebilirsin!',
+            initialFs: DEFAULT_FS,
+            validate: (vfs) => vfs.getCwd() === '/home/tux/belgeler'
+          }
+        ]
+      },
+      u2_l1: {
+        title: 'Ünite 2 • Klasör & Dosya Oluştur',
+        xp: 25,
+        exercises: [
+          {
+            type: 'mcq',
+            badge: 'ÇOKTAN SEÇMELİ',
+            prompt: 'İçi dolu bir klasörü alt dosyalarıyla birlikte silmek için "rm" komutuna hangi bayrak eklenir?',
+            options: [
+              { id: 'a', code: 'rm -l', desc: 'Uzun liste modu' },
+              { id: 'b', code: 'rm -r', desc: 'Özyinelemeli (recursive) silme' },
+              { id: 'c', code: 'rm -a', desc: 'Gizli dosyalar' },
+              { id: 'd', code: 'rm -p', desc: 'Yol gösterimi' }
+            ],
+            answer: 'b',
+            hint: 'İngilizce "recursive" (özyinelemeli) kelimesinin baş harfi!',
+            explanation: '"rm -r" klasörü ve içindeki tüm alt klasör/dosyaları siler.'
+          },
+          {
+            type: 'tokens',
+            badge: 'KOMUTU OLUŞTUR',
+            prompt: '"notlar.txt" dosyasını "yedek.txt" adıyla kopyalayan komutu oluştur:',
+            bank: ['cp', 'mv', 'notlar.txt', 'yedek.txt', 'rm', '-r'],
+            validAnswers: ['cp notlar.txt yedek.txt'],
+            hint: 'Kopyalama komutu "cp <kaynak> <hedef>" sırasını izler.',
+            explanation: '"cp" (copy) kaynak dosyayı bozmadan yeni bir kopya oluşturur.'
+          },
+          {
+            type: 'terminal',
+            badge: 'CANLI TERMİNAL GÖREVİ',
+            prompt: 'Ev dizininde (~) "projeler" adında yeni bir klasör oluştur!',
+            objective: '/home/tux/projeler klasörünü oluştur',
+            hint: 'Yeni klasör oluşturmak için "mkdir projeler" komutunu çalıştır.',
+            explanation: 'Süper! "mkdir" (Make Directory) ile yeni bir klasör oluşturdun.',
+            initialFs: DEFAULT_FS,
+            validate: (vfs) => {
+              const n = vfs.getNode('/home/tux/projeler');
+              return Boolean(n && n.type === 'dir');
+            }
+          }
+        ]
+      },
+      u3_l1: {
+        title: 'Ünite 3 • grep & chmod Pratiği',
+        xp: 30,
+        exercises: [
+          {
+            type: 'tokens',
+            badge: 'KOMUTU OLUŞTUR',
+            prompt: '"server.log" dosyasında büyük/küçük harf duyarsız şekilde "error" kelimesini ara:',
+            bank: ['grep', '-i', 'error', 'server.log', 'cat', 'find'],
+            validAnswers: ['grep -i error server.log'],
+            hint: 'Metin arama "grep", büyük/küçük harf duyarsız bayrak "-i" dir.',
+            explanation: '"grep -i error server.log" log dosyalarındaki hataları saniyeler içinde bulmanı sağlar!'
+          },
+          {
+            type: 'terminal',
+            badge: 'CANLI TERMİNAL GÖREVİ',
+            prompt: '"deploy.sh" betik dosyasına çalıştırma (execute) izni ver!',
+            objective: 'deploy.sh dosyasına +x çalıştırma izni ekle',
+            hint: '"chmod +x deploy.sh" yazıp Enter\'a bas, ardından "ls -l" ile kontrol edebilirsin.',
+            explanation: 'Tebrikler! "chmod +x deploy.sh" ile dosyayı çalıştırılabilir (-rwxr-xr-x) hale getirdin.',
+            initialFs: DEFAULT_FS,
+            validate: (vfs) => {
+              const n = vfs.getNode('/home/tux/deploy.sh');
+              return Boolean(n && n.perm && n.perm.includes('x'));
+            }
+          }
+        ]
+      }
+    };
+
+    const DICTIONARY = [
+      { cmd: 'ls -la', cat: 'Gezinme', tr: 'Gizli dosyalar dahil tüm içeriği ayrıntılı listeler.', ex: 'ls -la /home/tux' },
+      { cmd: 'pwd', cat: 'Gezinme', tr: 'Şu an bulunduğun tam dizin yolunu yazdırır.', ex: 'pwd' },
+      { cmd: 'cd <dizin>', cat: 'Gezinme', tr: 'Belirtilen klasöre geçer. "cd .." bir üst dizine çıkar.', ex: 'cd belgeler' },
+      { cmd: 'mkdir <ad>', cat: 'Dosya', tr: 'Yeni bir klasör (directory) oluşturur.', ex: 'mkdir projeler' },
+      { cmd: 'touch <dosya>', cat: 'Dosya', tr: 'Boş bir dosya oluşturur veya tarihini günceller.', ex: 'touch index.html' },
+      { cmd: 'cp / mv', cat: 'Dosya', tr: 'cp kopyalar, mv taşır veya yeniden adlandırır.', ex: 'mv eski.txt yeni.txt' },
+      { cmd: 'rm -r <dizin>', cat: 'Dosya', tr: 'Dosya veya klasörü alt içeriğiyle siler.', ex: 'rm -r gecici_klasor' },
+      { cmd: 'grep -i', cat: 'Metin', tr: 'Dosya içinde büyük/küçük harf duyarsız metin arar.', ex: 'grep -i error server.log' },
+      { cmd: 'chmod +x', cat: 'İzinler', tr: 'Bir dosyaya çalıştırma (execute) yetkisi verir.', ex: 'chmod +x deploy.sh' },
+      { cmd: 'cat <dosya>', cat: 'Metin', tr: 'Dosya içeriğini doğrudan terminale basar.', ex: 'cat notlar.txt' }
+    ];
+
+    const LEADERBOARD_BOTS = [
+      { name: 'Ayşe_Bash', avatar: '🦊', xp: 410 },
+      { name: 'Kaan_Kernel', avatar: '🦉', xp: 375 },
+      { name: 'Sen (tux)', avatar: '🐧', xp: 340, isMe: true },
+      { name: 'Zeynep_Sudo', avatar: '🐱', xp: 310 },
+      { name: 'Mert_Vim', avatar: '🐻', xp: 245 }
+    ];
+
+    const TIPS = [
+      'Terminalde <code class="mono">Tab</code> tuşu dosya ve komut adlarını otomatik tamamlar!',
+      '<code class="mono">cd -</code> komutu seni bir önceki bulunduğun klasöre anında geri götürür.',
+      'Bir komutun kısa özetini görmek için <code class="mono">ls --help</code> veya <code class="mono">tldr ls</code> kullanabilirsin.',
+      '<code class="mono">Ctrl + R</code> ile daha önce yazdığın komut geçmişinde hızla arama yapabilirsin.'
+    ];
+
+    // =========================================================================
+    // 5. PERSISTENT STATE (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'lnulngo_state_v1';
+    const DEFAULT_STATE = {
+      xpToday: 20,
+      totalXp: 340,
+      streak: 5,
+      gems: 420,
+      hearts: 5,
+      completedLessons: ['u1_l1', 'u1_l2'],
+      chestClaimed: false,
+      terminalTasksSolved: 0,
+      perfectAnswers: 0,
+      soundEnabled: true,
+      theme: 'light'
+    };
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          return { ...DEFAULT_STATE, ...saved };
+        }
+      } catch (e) {}
+      return { ...DEFAULT_STATE };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          xpToday: state.xpToday,
+          totalXp: state.totalXp,
+          streak: state.streak,
+          gems: state.gems,
+          hearts: state.hearts,
+          completedLessons: Array.from(state.completedLessons),
+          chestClaimed: state.chestClaimed,
+          terminalTasksSolved: state.terminalTasksSolved,
+          perfectAnswers: state.perfectAnswers,
+          soundEnabled: state.soundEnabled,
+          theme: state.theme
+        }));
+      } catch (e) {}
+    }
+
+    const rawInit = loadState();
+    const state = {
+      ...rawInit,
+      completedLessons: new Set(rawInit.completedLessons || ['u1_l1', 'u1_l2']),
+      activeTab: 'learn',
+      openPopoverNodeId: null
+    };
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+        btn.textContent = btn.closest('.mobile-header')
+          ? (theme === 'dark' ? '☀️' : '🌙')
+          : (theme === 'dark' ? '☀️ Açık' : '🌙 Koyu');
+      });
+      saveState();
+    }
+
+    // =========================================================================
+    // 6. MAIN UI RENDERERS
+    // =========================================================================
+    function syncStatsUI() {
+      document.querySelectorAll('.stat-streak').forEach(el => el.textContent = state.streak);
+      document.querySelectorAll('.stat-gems').forEach(el => el.textContent = state.gems);
+      document.querySelectorAll('.stat-hearts').forEach(el => el.textContent = state.hearts);
+      document.getElementById('xp-today').textContent = state.xpToday;
+      document.getElementById('xp-bar').style.width = Math.min(100, Math.round((state.xpToday / 50) * 100)) + '%';
+      document.getElementById('sound-toggle').textContent = state.soundEnabled ? '🔊 Açık' : '🔇 Kapalı';
+      renderQuests();
+      renderLeaderboard();
+      saveState();
+    }
+
+    function renderQuests() {
+      const quests = [
+        { icon: '⚡', title: '50 XP kazan', curr: Math.min(50, state.xpToday), max: 50, color: '#FFC800' },
+        { icon: '💻', title: '1 canlı terminal görevi çöz', curr: Math.min(1, state.terminalTasksSolved), max: 1, color: '#1CB0F6' },
+        { icon: '🎯', title: '3 doğru cevap ver', curr: Math.min(3, state.perfectAnswers), max: 3, color: '#58CC02' }
+      ];
+      document.getElementById('quests-list').innerHTML = quests.map(q => {
+        const pct = Math.round((q.curr / q.max) * 100);
+        return `
+          <div class="quest-item">
+            <div class="quest-icon">${q.icon}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:5px;">
+                <span>${q.title}</span>
+                <span style="color:var(--muted);">${q.curr}/${q.max}</span>
+              </div>
+              <div class="progress-track" style="height:10px;">
+                <div style="height:100%;width:${pct}%;background:${q.color};border-radius:999px;transition:width 350ms ease;"></div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderLearningPath() {
+      const offsets = [0, -44, -66, -28, 36, 62, 26];
+      const container = document.getElementById('learning-path-container');
+      container.innerHTML = UNITS.map(unit => {
+        const nodesHtml = unit.nodes.map((node, i) => {
+          const x = offsets[i % offsets.length];
+          const isDone = state.completedLessons.has(node.id);
+          const isChest = node.status === 'chest';
+          const isActive = node.status === 'active' && !isDone;
+          const isLocked = node.status === 'locked' && !isDone && !state.completedLessons.has(unit.nodes[i - 1]?.id);
+          const isPlayable = Boolean(node.lessonId) && !isLocked;
+
+          let cls = unit.nodeClass;
+          let icon = node.icon;
+          if (isChest) {
+            cls = state.chestClaimed ? 'node-locked' : 'node-gold';
+            icon = state.chestClaimed ? '✓' : '🎁';
+          } else if (isLocked) {
+            cls = 'node-locked';
+            icon = '🔒';
+          } else if (isDone) {
+            cls = 'node-gold';
+            icon = '✓';
+          }
+
+          const startBubble = isActive ? `<div class="start-bubble" style="color:${unit.color};">BAŞLA!</div>` : '';
+          const popOpen = state.openPopoverNodeId === node.id;
+          const popover = popOpen ? `
+            <div class="node-popover" style="background:${isLocked ? '#475569' : unit.color};">
+              <div style="font-weight:900;font-size:14px;">${node.label}</div>
+              <div style="font-size:12px;opacity:0.92;margin-top:3px;">
+                ${isLocked ? 'Önceki dersi tamamlayarak kilidi aç' : (isChest ? (state.chestClaimed ? 'Ödül alındı!' : '+30 Elmas ödülünü topla') : `+${node.xp} XP kazan • Etkileşimli Ders`)}
+              </div>
+              ${isPlayable ? `<button onclick="openLesson('${node.lessonId}', '${node.id}')" class="node-popover-btn" style="color:${unit.color};">DERSİ BAŞLAT</button>` : ''}
+              ${isChest && !state.chestClaimed ? `<button onclick="claimChest()" class="node-popover-btn" style="color:#B45309;">SANDIĞI AÇ (+30 💎)</button>` : ''}
+            </div>` : '';
+
+          return `
+            <div class="node-wrap" style="transform:translateX(${x}px);">
+              <div class="node-ring-wrap">
+                ${startBubble}
+                ${isActive ? `<div class="active-ring" style="color:${unit.color};"></div>` : ''}
+                <button onclick="onNodeClick('${node.id}')" class="path-node ${cls}" aria-label="${node.label}">${icon}</button>
+              </div>
+              <span class="node-caption">${node.label}</span>
+              ${popover}
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="unit-block">
+            <div class="unit-banner" style="background:${unit.color};box-shadow:0 5px 0 ${unit.shadow};">
+              <div>
+                <div class="unit-eyebrow">ÜNİTE ${unit.number}</div>
+                <h2 class="unit-title">${unit.title}</h2>
+                <p class="unit-sub">${unit.subtitle}</p>
+              </div>
+              <button onclick="switchTab('cheatsheet')" class="guide-btn">📖 <span>REHBER</span></button>
+            </div>
+            <div class="nodes-column">${nodesHtml}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function onNodeClick(nodeId) {
+      playTone('tap');
+      state.openPopoverNodeId = state.openPopoverNodeId === nodeId ? null : nodeId;
+      renderLearningPath();
+    }
+
+    function claimChest() {
+      state.chestClaimed = true;
+      state.gems += 30;
+      state.openPopoverNodeId = null;
+      playTone('win');
+      launchConfetti();
+      syncStatsUI();
+      renderLearningPath();
+    }
+
+    function renderLeaderboard() {
+      const list = LEADERBOARD_BOTS.map(b => b.isMe ? { ...b, xp: state.totalXp } : b)
+        .sort((a, b) => b.xp - a.xp);
+      const medals = ['🥇', '🥈', '🥉'];
+      document.getElementById('leaderboard-list').innerHTML = list.map((u, idx) => `
+        <div class="league-row ${u.isMe ? 'me' : ''}">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="width:28px;text-align:center;font-weight:900;font-size:${idx < 3 ? '18px' : '14px'};color:var(--muted);">${medals[idx] || idx + 1}</span>
+            <span style="width:40px;height:40px;border-radius:999px;background:var(--bg);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:20px;">${u.avatar}</span>
+            <div>
+              <div style="font-weight:900;font-size:14px;${u.isMe ? 'color:var(--green);' : ''}">${u.name}</div>
+              <div style="font-size:12px;color:var(--muted);">${idx < 3 ? 'Yükselme Bölgesi ▲' : 'Ligde Kalıyor'}</div>
+            </div>
+          </div>
+          <span style="font-weight:900;font-size:14px;">${u.xp} XP</span>
+        </div>`).join('');
+    }
+
+    function renderDictionary(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const items = DICTIONARY.filter(d =>
+        !q || d.cmd.toLowerCase().includes(q) || d.tr.toLowerCase().includes(q) || d.cat.toLowerCase().includes(q)
+      );
+      document.getElementById('dict-grid').innerHTML = items.map(d => `
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <code class="mono" style="font-weight:900;font-size:14px;color:var(--blue);">${d.cmd}</code>
+              <span style="padding:2px 8px;border-radius:7px;font-size:11px;font-weight:800;background:var(--bg);border:1px solid var(--border);color:var(--muted);">${d.cat}</span>
+            </div>
+            <p style="font-size:12.5px;margin-top:8px;line-height:1.5;">${d.tr}</p>
+          </div>
+          <div class="mono" style="background:#0F172A;color:#E2E8F0;padding:7px 11px;border-radius:10px;font-size:12px;">
+            <span style="color:var(--green);">$</span> ${d.ex}
+          </div>
+        </div>`).join('') || '<p style="font-size:13px;color:var(--muted);">Eşleşen komut bulunamadı.</p>';
+    }
+
+    // =========================================================================
+    // 7. SANDBOX TERMINAL
+    // =========================================================================
+    let sandboxVfs = createVFS(DEFAULT_FS);
+
+    function appendSandboxLine(html) {
+      const out = document.getElementById('sandbox-output');
+      const div = document.createElement('div');
+      div.style.marginBottom = '4px';
+      div.innerHTML = html;
+      out.appendChild(div);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function updateSandboxChrome() {
+      const p = sandboxVfs.shortCwd();
+      document.getElementById('sandbox-prompt').textContent = `tux@linulingo:${p}$`;
+      document.getElementById('sandbox-title-path').textContent = p;
+      document.getElementById('sandbox-tree').textContent = sandboxVfs.renderTree();
+    }
+
+    function runSandboxCommand(cmd) {
+      const trimmed = cmd.trim();
+      if (!trimmed) return;
+      const promptText = `tux@linulingo:${sandboxVfs.shortCwd()}$`;
+      const res = sandboxVfs.exec(trimmed);
+      if (res.out === '__CLEAR__') {
+        document.getElementById('sandbox-output').innerHTML = '';
+      } else {
+        appendSandboxLine(`<span style="color:var(--green);font-weight:800;">${escapeHtml(promptText)}</span> <span style="color:#fff;">${escapeHtml(trimmed)}</span>`);
+        if (res.out) {
+          appendSandboxLine(`<pre style="white-space:pre-wrap;color:${res.ok ? '#CBD5E1' : '#FB7185'};">${escapeHtml(res.out)}</pre>`);
+        }
+      }
+      updateSandboxChrome();
+    }
+
+    function runSandboxPreset(cmd) {
+      runSandboxCommand(cmd);
+      document.getElementById('sandbox-input').focus();
+    }
+
+    function resetSandbox() {
+      sandboxVfs = createVFS(DEFAULT_FS);
+      document.getElementById('sandbox-output').innerHTML = '';
+      appendSandboxLine('<span style="color:#94A3B8;">L-NUL-NGO Sanal Terminal hazır. Komut listesi için <strong style="color:#fff;">help</strong> yaz.</span>');
+      updateSandboxChrome();
+    }
+
+    document.getElementById('sandbox-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('sandbox-input');
+      runSandboxCommand(inp.value);
+      inp.value = '';
+    });
+
+    // =========================================================================
+    // 8. DUOLINGO INTERACTIVE LESSON ENGINE
+    // =========================================================================
+    let activeLesson = null;
+
+    function openLesson(lessonId, nodeId = null) {
+      const tpl = LESSONS[lessonId] || LESSONS.u1_l3;
+      activeLesson = {
+        lessonId,
+        nodeId,
+        title: tpl.title,
+        xpReward: tpl.xp,
+        queue: tpl.exercises.map(e => ({ ...e })),
+        totalOriginal: tpl.exercises.length,
+        completedCount: 0,
+        mistakes: 0,
+        combo: 0,
+        phase: 'answering',
+        selectedMcq: null,
+        selectedTokens: [],
+        matchState: null,
+        termVfs: null,
+        termSolved: false,
+        hintVisible: false
+      };
+      state.openPopoverNodeId = null;
+      document.getElementById('lesson-modal').classList.remove('hidden');
+      renderCurrentExercise();
+    }
+
+    function closeLesson() {
+      document.getElementById('lesson-modal').classList.add('hidden');
+      activeLesson = null;
+      renderLearningPath();
+    }
+
+    function currentEx() { return activeLesson ? activeLesson.queue[0] : null; }
+
+    function updateLessonHeader() {
+      const pct = Math.round((activeLesson.completedCount / activeLesson.totalOriginal) * 100);
+      document.getElementById('lesson-progress-bar').style.width = pct + '%';
+      document.getElementById('lesson-hearts').textContent = state.hearts;
+      const badge = document.getElementById('lesson-combo-badge');
+      if (activeLesson.combo >= 2) {
+        badge.classList.remove('hidden');
+        badge.textContent = `🔥 ${activeLesson.combo}x Seri`;
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function resetFooter() {
+      const footer = document.getElementById('lesson-footer');
+      footer.style.background = '';
+      footer.style.borderColor = '';
+      document.getElementById('footer-feedback').innerHTML = `
+        <button onclick="toggleHint()" style="font-size:13px;font-weight:800;color:var(--muted);text-decoration:underline;text-underline-offset:4px;">
+          💡 İpucu Göster
+        </button>`;
+      const btn = document.getElementById('check-btn');
+      btn.textContent = 'KONTROL ET';
+      btn.className = 'duo-btn duo-green';
+      btn.disabled = true;
+    }
+
+    function renderCurrentExercise() {
+      updateLessonHeader();
+      resetFooter();
+      const ex = currentEx();
+      if (!ex) { renderLessonComplete(); return; }
+
+      activeLesson.phase = 'answering';
+      activeLesson.selectedMcq = null;
+      activeLesson.selectedTokens = [];
+      activeLesson.hintVisible = false;
+      activeLesson.termSolved = false;
+
+      const box = document.getElementById('exercise-container');
+      const headerHtml = `
+        <span class="ex-badge">${ex.badge}</span>
+        <h2 class="ex-title">${ex.prompt}</h2>
+        <div id="ex-hint-box" class="hint-box hidden">💡 <strong>İpucu:</strong> ${ex.hint}</div>`;
+
+      if (ex.type === 'mcq') {
+        box.innerHTML = headerHtml + `
+          <div class="mcq-grid">
+            ${ex.options.map((opt, idx) => `
+              <button onclick="selectMcq('${opt.id}')" data-mcq="${opt.id}" class="duo-btn duo-surface mcq-card">
+                <span class="mcq-num">${idx + 1}</span>
+                <div>
+                  <div class="mono" style="font-weight:900;font-size:16px;">${opt.code}</div>
+                  <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;">${opt.desc}</div>
+                </div>
+              </button>`).join('')}
+          </div>`;
+      } else if (ex.type === 'tokens') {
+        box.innerHTML = headerHtml + `
+          <div class="terminal-box token-tray">
+            <span style="color:var(--green);font-weight:900;font-size:15px;">$</span>
+            <div id="token-tray" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;"></div>
+          </div>
+          <div id="token-bank" class="token-bank"></div>`;
+        renderTokensUI();
+      } else if (ex.type === 'match') {
+        const leftItems = ex.pairs.map((p, i) => ({ id: i, text: p.left }));
+        const rightItems = [...ex.pairs.map((p, i) => ({ id: i, text: p.right }))].sort(() => Math.random() - 0.5);
+        activeLesson.matchState = { leftItems, rightItems, selectedLeft: null, selectedRight: null, matchedIds: new Set() };
+        box.innerHTML = headerHtml + `
+          <div id="match-grid" class="match-grid">
+            <div id="match-left" class="match-col"></div>
+            <div id="match-right" class="match-col"></div>
+          </div>`;
+        renderMatchUI();
+      } else if (ex.type === 'terminal') {
+        activeLesson.termVfs = createVFS(ex.initialFs);
+        box.innerHTML = headerHtml + `
+          <div class="card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:12px;">
+            <span>🎯 <strong>Hedef:</strong> ${ex.objective}</span>
+            <span id="term-status-pill" style="padding:3px 9px;border-radius:8px;font-weight:800;background:var(--bg);color:var(--muted);">Bekleniyor</span>
+          </div>
+          <div class="terminal-box">
+            <div class="terminal-bar">
+              <span style="font-weight:800;">Canlı Görev Terminali</span>
+              <span id="lesson-term-cwd" style="color:#94A3B8;">~</span>
+            </div>
+            <div id="lesson-term-out" class="terminal-out" style="height:155px;">
+              <div style="color:#94A3B8;">Görev ortamı hazır. İstersen önce <strong style="color:#fff;">ls</strong> yazıp etrafa bakabilirsin.</div>
+            </div>
+            <form id="lesson-term-form" class="terminal-form">
+              <span id="lesson-term-prompt" class="terminal-prompt">tux@linulingo:~$</span>
+              <input id="lesson-term-input" type="text" autocomplete="off" spellcheck="false" placeholder="komutu yazıp Enter'a bas..." class="terminal-input" />
+              <button type="submit" class="terminal-run-btn" style="background:var(--blue);">Çalıştır</button>
+            </form>
+          </div>`;
+        document.getElementById('lesson-term-form').addEventListener('submit', onLessonTerminalSubmit);
+        setTimeout(() => document.getElementById('lesson-term-input')?.focus(), 40);
+      }
+    }
+
+    function toggleHint() {
+      const box = document.getElementById('ex-hint-box');
+      if (!box) return;
+      activeLesson.hintVisible = !activeLesson.hintVisible;
+      box.classList.toggle('hidden', !activeLesson.hintVisible);
+    }
+
+    function selectMcq(id) {
+      if (activeLesson.phase !== 'answering') return;
+      playTone('tap');
+      activeLesson.selectedMcq = id;
+      document.querySelectorAll('[data-mcq]').forEach(btn => {
+        btn.classList.toggle('duo-surface-selected', btn.dataset.mcq === id);
+      });
+      document.getElementById('check-btn').disabled = false;
+    }
+
+    function renderTokensUI() {
+      const ex = currentEx();
+      const tray = document.getElementById('token-tray');
+      const bank = document.getElementById('token-bank');
+      if (!tray || !bank) return;
+
+      tray.innerHTML = activeLesson.selectedTokens.length === 0
+        ? '<span style="font-size:12.5px;color:#94A3B8;">Aşağıdaki bloklara dokunarak komutu oluştur...</span>'
+        : activeLesson.selectedTokens.map((bankIdx, pos) => `
+            <button onclick="removeToken(${pos})" class="duo-btn duo-blue mono" style="padding:7px 13px;font-size:14px;">
+              ${escapeHtml(ex.bank[bankIdx])}
+            </button>`).join('');
+
+      bank.innerHTML = ex.bank.map((tok, idx) => {
+        const used = activeLesson.selectedTokens.includes(idx);
+        return `
+          <button onclick="addToken(${idx})" ${used ? 'disabled' : ''} class="duo-btn duo-surface mono" style="padding:10px 16px;font-size:14px;${used ? 'opacity:0.22;pointer-events:none;' : ''}">
+            ${escapeHtml(tok)}
+          </button>`;
+      }).join('');
+
+      document.getElementById('check-btn').disabled = activeLesson.selectedTokens.length === 0;
+    }
+
+    function addToken(idx) {
+      if (activeLesson.phase !== 'answering') return;
+      playTone('tap');
+      activeLesson.selectedTokens.push(idx);
+      renderTokensUI();
+    }
+
+    function removeToken(pos) {
+      if (activeLesson.phase !== 'answering') return;
+      playTone('tap');
+      activeLesson.selectedTokens.splice(pos, 1);
+      renderTokensUI();
+    }
+
+    function renderMatchUI() {
+      const ms = activeLesson.matchState;
+      document.getElementById('match-left').innerHTML = ms.leftItems.map(item => {
+        const matched = ms.matchedIds.has(item.id);
+        const sel = ms.selectedLeft === item.id;
+        return `<button onclick="pickMatch('left', ${item.id})" ${matched ? 'disabled' : ''} class="duo-btn duo-surface mono ${sel ? 'duo-surface-selected' : ''}" style="width:100%;padding:13px 10px;font-size:14px;${matched ? 'opacity:0.28;' : ''}">${escapeHtml(item.text)}</button>`;
+      }).join('');
+
+      document.getElementById('match-right').innerHTML = ms.rightItems.map(item => {
+        const matched = ms.matchedIds.has(item.id);
+        const sel = ms.selectedRight === item.id;
+        return `<button onclick="pickMatch('right', ${item.id})" ${matched ? 'disabled' : ''} class="duo-btn duo-surface ${sel ? 'duo-surface-selected' : ''}" style="width:100%;padding:13px 10px;font-size:13px;${matched ? 'opacity:0.28;' : ''}">${escapeHtml(item.text)}</button>`;
+      }).join('');
+
+      document.getElementById('check-btn').disabled = ms.matchedIds.size !== ms.leftItems.length;
+    }
+
+    function pickMatch(side, id) {
+      if (activeLesson.phase !== 'answering') return;
+      const ms = activeLesson.matchState;
+      playTone('tap');
+      if (side === 'left') ms.selectedLeft = id;
+      else ms.selectedRight = id;
+
+      if (ms.selectedLeft !== null && ms.selectedRight !== null) {
+        if (ms.selectedLeft === ms.selectedRight) {
+          playTone('correct');
+          ms.matchedIds.add(ms.selectedLeft);
+        } else {
+          playTone('wrong');
+          const g = document.getElementById('match-grid');
+          g.classList.add('animate-shake');
+          setTimeout(() => g.classList.remove('animate-shake'), 320);
+        }
+        ms.selectedLeft = null;
+        ms.selectedRight = null;
+      }
+      renderMatchUI();
+    }
+
+    function onLessonTerminalSubmit(e) {
+      e.preventDefault();
+      if (activeLesson.phase !== 'answering') return;
+      const inp = document.getElementById('lesson-term-input');
+      const cmd = inp.value.trim();
+      if (!cmd) return;
+      inp.value = '';
+
+      const vfs = activeLesson.termVfs;
+      const promptStr = `tux@linulingo:${vfs.shortCwd()}$`;
+      const res = vfs.exec(cmd);
+      const outEl = document.getElementById('lesson-term-out');
+
+      if (res.out === '__CLEAR__') {
+        outEl.innerHTML = '';
+      } else {
+        outEl.innerHTML += `<div><span style="color:var(--green);font-weight:800;">${escapeHtml(promptStr)}</span> <span style="color:#fff;">${escapeHtml(cmd)}</span></div>`;
+        if (res.out) outEl.innerHTML += `<pre style="white-space:pre-wrap;color:${res.ok ? '#CBD5E1' : '#FB7185'};">${escapeHtml(res.out)}</pre>`;
+        outEl.scrollTop = outEl.scrollHeight;
+      }
+
+      document.getElementById('lesson-term-prompt').textContent = `tux@linulingo:${vfs.shortCwd()}$`;
+      document.getElementById('lesson-term-cwd').textContent = vfs.shortCwd();
+
+      if (currentEx().validate(vfs)) {
+        activeLesson.termSolved = true;
+        const pill = document.getElementById('term-status-pill');
+        pill.textContent = '✓ Hedef Tamamlandı!';
+        pill.style.background = 'var(--green-soft)';
+        pill.style.color = 'var(--green)';
+        playTone('correct');
+      }
+      document.getElementById('check-btn').disabled = false;
+    }
+
+    function handlePrimaryAction() {
+      if (!activeLesson) return;
+      if (activeLesson.phase === 'complete') { closeLesson(); return; }
+      if (activeLesson.phase === 'feedback') { renderCurrentExercise(); return; }
+
+      const ex = currentEx();
+      let isCorrect = false;
+      let correctDisplay = '';
+
+      if (ex.type === 'mcq') {
+        isCorrect = activeLesson.selectedMcq === ex.answer;
+        correctDisplay = ex.options.find(o => o.id === ex.answer)?.code || '';
+      } else if (ex.type === 'tokens') {
+        const built = activeLesson.selectedTokens.map(i => ex.bank[i]).join(' ');
+        isCorrect = ex.validAnswers.includes(built);
+        correctDisplay = ex.validAnswers[0];
+      } else if (ex.type === 'match') {
+        isCorrect = activeLesson.matchState.matchedIds.size === ex.pairs.length;
+      } else if (ex.type === 'terminal') {
+        isCorrect = activeLesson.termSolved || ex.validate(activeLesson.termVfs);
+        if (isCorrect) state.terminalTasksSolved += 1;
+        correctDisplay = ex.hint;
+      }
+
+      activeLesson.phase = 'feedback';
+      const finishedEx = activeLesson.queue.shift();
+      const footer = document.getElementById('lesson-footer');
+      const fb = document.getElementById('footer-feedback');
+      const btn = document.getElementById('check-btn');
+
+      if (isCorrect) {
+        playTone('correct');
+        activeLesson.completedCount += 1;
+        activeLesson.combo += 1;
+        state.perfectAnswers += 1;
+        footer.style.background = 'var(--green-soft)';
+        footer.style.borderColor = 'var(--green)';
+        fb.innerHTML = `
+          <div style="width:44px;height:44px;flex-shrink:0;">${mascotSVG('excited')}</div>
+          <div>
+            <div style="font-weight:900;font-size:15px;color:var(--green-dark);">Harika! Doğru cevap 🎉</div>
+            <div style="font-size:12.5px;margin-top:2px;">${ex.explanation}</div>
+          </div>`;
+        btn.textContent = 'DEVAM ET';
+        btn.className = 'duo-btn duo-green';
+      } else {
+        playTone('wrong');
+        activeLesson.mistakes += 1;
+        activeLesson.combo = 0;
+        if (state.hearts > 1) state.hearts -= 1;
+        activeLesson.queue.push(finishedEx);
+        footer.style.background = 'var(--red-soft)';
+        footer.style.borderColor = 'var(--red)';
+        fb.innerHTML = `
+          <div style="width:44px;height:44px;flex-shrink:0;">${mascotSVG('sad')}</div>
+          <div>
+            <div style="font-weight:900;font-size:15px;color:var(--red);">Tam olmadı — ders sonunda tekrar deneyeceğiz!</div>
+            <div style="font-size:12.5px;margin-top:2px;">Doğru yaklaşım: <code class="mono" style="padding:2px 6px;border-radius:6px;background:var(--bg);font-weight:800;">${escapeHtml(correctDisplay)}</code></div>
+          </div>`;
+        btn.textContent = 'ANLADIM';
+        btn.className = 'duo-btn duo-red';
+      }
+      updateLessonHeader();
+      syncStatsUI();
+    }
+
+    function renderLessonComplete() {
+      activeLesson.phase = 'complete';
+      playTone('win');
+      launchConfetti();
+
+      const earnedXp = activeLesson.xpReward;
+      state.xpToday += earnedXp;
+      state.totalXp += earnedXp;
+      state.gems += 15;
+      if (activeLesson.nodeId) state.completedLessons.add(activeLesson.nodeId);
+      syncStatsUI();
+
+      const accuracy = Math.max(50, Math.round((activeLesson.totalOriginal / (activeLesson.totalOriginal + activeLesson.mistakes)) * 100));
+      document.getElementById('lesson-progress-bar').style.width = '100%';
+      document.getElementById('exercise-container').innerHTML = `
+        <div class="pop-in" style="text-align:center;padding:12px 0;">
+          <div class="animate-float-center" style="width:128px;height:128px;margin:0 auto;">${mascotSVG('excited')}</div>
+          <h2 style="font-size:28px;font-weight:900;color:var(--gold-dark);margin-top:14px;">Ders Tamamlandı!</h2>
+          <p style="font-size:14px;color:var(--muted);margin-top:4px;">${activeLesson.title}</p>
+          <div class="complete-stats">
+            <div style="border-radius:16px;padding:14px 8px;border:2px solid var(--gold);background:var(--gold-soft);">
+              <div style="font-size:11px;font-weight:900;color:var(--gold-dark);">KAZANILAN XP</div>
+              <div style="font-size:22px;font-weight:900;margin-top:4px;">+${earnedXp}</div>
+            </div>
+            <div style="border-radius:16px;padding:14px 8px;border:2px solid var(--green);background:var(--green-soft);">
+              <div style="font-size:11px;font-weight:900;color:var(--green-dark);">DOĞRULUK</div>
+              <div style="font-size:22px;font-weight:900;margin-top:4px;">%${accuracy}</div>
+            </div>
+            <div style="border-radius:16px;padding:14px 8px;border:2px solid var(--blue);background:var(--blue-soft);">
+              <div style="font-size:11px;font-weight:900;color:var(--blue-dark);">ELMAS</div>
+              <div style="font-size:22px;font-weight:900;margin-top:4px;">+15 💎</div>
+            </div>
+          </div>
+        </div>`;
+
+      const footer = document.getElementById('lesson-footer');
+      footer.style.background = '';
+      footer.style.borderColor = '';
+      document.getElementById('footer-feedback').innerHTML = '<span style="font-size:13px;font-weight:700;color:var(--muted);">İlerlemen tarayıcına kaydedildi!</span>';
+      const btn = document.getElementById('check-btn');
+      btn.disabled = false;
+      btn.textContent = 'HARİTAYA DÖN';
+      btn.className = 'duo-btn duo-green';
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!activeLesson) return;
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      const ex = currentEx();
+      if (ex && ex.type === 'mcq' && activeLesson.phase === 'answering') {
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx >= 0 && idx < ex.options.length) selectMcq(ex.options[idx].id);
+      }
+      if (e.key === 'Enter') {
+        const btn = document.getElementById('check-btn');
+        if (btn && !btn.disabled) handlePrimaryAction();
+      }
+    });
+
+    // =========================================================================
+    // 9. CONFETTI
+    // =========================================================================
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      canvas.classList.remove('hidden');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+      const colors = ['#58CC02', '#1CB0F6', '#FFC800', '#FF4B4B', '#CE82FF'];
+      const pieces = Array.from({ length: 75 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        r: 5 + Math.random() * 6,
+        vy: 3 + Math.random() * 4.5,
+        vx: (Math.random() - 0.5) * 3,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 10,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      let frames = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.6);
+          ctx.restore();
+        });
+        if (++frames < 95) requestAnimationFrame(tick);
+        else canvas.classList.add('hidden');
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION & INIT
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playTone('tap');
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      syncStatsUI();
+    });
+
+    document.getElementById('reset-progress-btn').addEventListener('click', () => {
+      if (!confirm('XP, seri ve tamamlanan ders ilerlemesi sıfırlansın mı?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    document.getElementById('dict-search').addEventListener('input', e => renderDictionary(e.target.value));
+
+    document.getElementById('brand-mascot').innerHTML = mascotSVG('happy');
+    document.getElementById('mobile-mascot').innerHTML = mascotSVG('happy');
+    document.getElementById('tip-mascot').innerHTML = mascotSVG('happy');
+    document.getElementById('tuxo-tip-text').innerHTML = TIPS[Math.floor(Math.random() * TIPS.length)];
+
+    applyTheme(state.theme);
+    switchTab('learn');
+    syncStatsUI();
+    renderLearningPath();
+    renderDictionary();
+    resetSandbox();
+  </script>
+</body>
+</html>
